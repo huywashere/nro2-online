@@ -186,7 +186,7 @@ public class ServerManager {
                 Manager.Topsukien1 = Manager.realTop(Manager.queryTopsukien1, con);
             }
             if (Manager.isTopSukien2Changed) {
-                Manager.Topsukien1 = Manager.realTop(Manager.queryTopsukien1, con);
+                Manager.Topsukien2 = Manager.realTop(Manager.queryTopsukien2, con);
             }
             if (Manager.isTopWhisChanged) {
                 Manager.Topwhis = Manager.realTop(Manager.queryTopwhis, con);
@@ -259,20 +259,17 @@ public class ServerManager {
     }
 
     public void resetNhanQuaHangNgay() {
-        String url = "jdbc:mysql://localhost:3306/ngocrong";
-        String username = "root";
-        String password = "";
         String resetJson = "[1,1,\"1970-01-01T00:00:00\"]";
 
-        try (Connection conn = DriverManager.getConnection(url, username, password)) {
+        try (Connection conn = LocalManager.getConnection()) {
             String sql = "UPDATE player SET checkNhanQua = ? WHERE checkNhanQua != ?";
-            PreparedStatement statement = conn.prepareStatement(sql);
+            try (PreparedStatement statement = conn.prepareStatement(sql)) {
+                statement.setString(1, resetJson);
+                statement.setString(2, resetJson);
 
-            statement.setString(1, resetJson);
-            statement.setString(2, resetJson);
-
-            int rowsUpdated = statement.executeUpdate();
-            Logger.success("Đã reset nhận quà hằng ngày cho " + rowsUpdated + " người chơi với dữ liệu: " + resetJson);
+                int rowsUpdated = statement.executeUpdate();
+                Logger.success("Đã reset nhận quà hằng ngày cho " + rowsUpdated + " người chơi với dữ liệu: " + resetJson);
+            }
         } catch (SQLException e) {
             System.err.println("Lỗi reset nhận quà hằng ngày: " + e.getMessage());
         }
@@ -302,9 +299,9 @@ public class ServerManager {
     }
 
     private static void activeCommandLine() {
-        Scanner sc = new Scanner(System.in);
-        while (true) {
-            String line = sc.nextLine();
+        try (Scanner sc = new Scanner(System.in)) {
+            while (sc.hasNextLine()) {
+                String line = sc.nextLine();
             switch (line) {
                 case "bt":
                     Maintenance.gI().startSeconds(5);
@@ -331,6 +328,7 @@ public class ServerManager {
                     System.out.println("Lệnh không hợp lệ.");
                     break;
             }
+        }
         }
     }
 

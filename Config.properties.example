@@ -2,10 +2,10 @@ server.local=false
 server.test=false
 server.daoautoupdater=false
 server.sv=1
-server.name=game
+server.name=NRO
+# Set server.ip to the VPS public IP in production so DataGame.sendLinkIP pushes the reachable address to clients.
 server.ip=127.0.0.1
 server.port=14445
-server.sv1=Game:127.0.0.1:0,0,0
 server.waitlogin=1
 server.maxperip=5
 server.maxplayer=1000
