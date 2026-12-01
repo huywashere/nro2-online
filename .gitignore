@@ -1,0 +1,10 @@
+/.vscode/
+/build/
+/out/
+/runtime-classes/
+/dist/
+/nbproject/private/
+/Config.properties
+*.bak-*
+*.log
+*.class
