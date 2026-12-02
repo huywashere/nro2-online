@@ -127,7 +127,9 @@ public class LocalManager {
             if (LocalManager.LOG_QUERY) {
                 Logger.log(Logger.GREEN, "Thực thi thành công câu lệnh: " + ps.toString() + "\n");
             }
-            return new ResultSetImpl(ps.executeQuery());
+            try (final ResultSet rs = ps.executeQuery()) {
+                return new ResultSetImpl(rs);
+            }
         } catch (final Exception ex) {
             Logger.log(Logger.RED, "Có lỗi xảy ra khi thực thi câu lệnh: " + query + "\n");
             throw ex;
@@ -186,6 +188,9 @@ public class LocalManager {
         config.setMinimumIdle(MIN_CONN);
         config.setMaximumPoolSize(MAX_CONN);
         config.setMaxLifetime(MAX_LIFE_TIME);
+        config.setConnectionTimeout(10000);
+        config.setValidationTimeout(3000);
+        config.setLeakDetectionThreshold(15000);
         config.setPoolName(poolName);
         // The bundled Connector/J 5.1 driver can return a closed cached statement
         // after a connection is returned to Hikari's pool.
