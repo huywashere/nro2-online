@@ -17,3 +17,8 @@ Mã nguồn máy chủ game Ngọc Rồng Online (Java/NetBeans) cùng tài nguy
 3. Chạy `run.bat` để biên dịch và khởi động máy chủ.
 
 `Config.properties` chứa thông tin truy cập cơ sở dữ liệu và không được đưa lên Git.
+
+## Windows Launcher (`Nro2Launcher.exe`)
+
+- `launcher/`: mã nguồn (`Program.cs`), icon và script biên dịch `build-launcher.ps1` (build ra `out/Nro2Launcher.exe`).
+- `launcher-version.json`: manifest phiên bản client mới nhất cho Launcher kiểm tra qua GitHub. Khi phát hành bản Windows mới (`Nro2-online-Windows.zip`), chỉ cần cập nhật `version`, `download_url`, `sha256` (và `dll_sha256`) trong `launcher-version.json` rồi push lên `main` là toàn bộ Launcher của người chơi sẽ tự tải bản mới.

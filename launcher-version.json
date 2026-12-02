@@ -1,0 +1,9 @@
+{
+  "version": "2026.12.02",
+  "download_url": "https://github.com/huywashere/nro2-online/releases/download/v2026.12.02/Nro2-online-Windows.zip",
+  "sha256": "63383edb555c532806d3b39312a127834ef91936d321fd2c2d3adeb7141b5b2b",
+  "dll_sha256": "49c1faee15851e8f682828e055a65a23a5ae52321b9da63012459d0883960eb1",
+  "exe_rel": "Nro2.online.exe",
+  "notes": "Bản chính thức v2026.12.02 — đồng bộ máy chủ và dữ liệu game.",
+  "launcher_version": "1.0.0"
+}
