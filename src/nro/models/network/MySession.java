@@ -45,7 +45,7 @@ public class MySession extends Session {
 
     public long lastTimeReadMessage;
 
-    public boolean actived;
+    public volatile boolean actived;
 
     public boolean check;
 
@@ -58,8 +58,8 @@ public class MySession extends Session {
     public double bdPlayer;
 
     public int version;
-    public int vnd;
-    public int tongnap;
+    public volatile int vnd;
+    public volatile int tongnap;
     public int vip;
     public int luotquay;
 

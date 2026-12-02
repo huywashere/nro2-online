@@ -17,9 +17,10 @@ import nro.models.utils.Functions;
 import nro.models.utils.Logger;
 import java.sql.Timestamp;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import nro.models.services.shenron.SummonDragonNamek;
 
@@ -33,11 +34,13 @@ public class Client implements Runnable {
 
     private static Client instance;
 
-    private final Map<Long, Player> players_id = new HashMap<>();
-    private final Map<Integer, Player> players_userId = new HashMap<>();
-    private final Map<String, Player> players_name = new HashMap<>();
+    private final Map<Long, Player> players_id = new ConcurrentHashMap<>();
+    private final Map<Integer, Player> players_userId = new ConcurrentHashMap<>();
+    private final Map<String, Player> players_name = new ConcurrentHashMap<>();
     @Getter
-    private final List<Player> players = new ArrayList<>();
+    private final List<Player> players = new CopyOnWriteArrayList<>();
+    private long lastBalanceRefresh;
+    private long lastAutoSave;
 
     private Client() {
         Executors.newSingleThreadExecutor().submit(this, "Update Client");
@@ -157,6 +160,19 @@ public class Client implements Runnable {
     }
 
     private void update() {
+        long now = System.currentTimeMillis();
+        if (now - lastBalanceRefresh >= 3000) {
+            lastBalanceRefresh = now;
+            PlayerDAO.syncOnlineBalances(players);
+        }
+        if (now - lastAutoSave >= 60000) {
+            lastAutoSave = now;
+            for (Player player : players) {
+                if (player != null && player.getSession() != null && !TransactionService.gI().check(player)) {
+                    PlayerDAO.updatePlayer(player);
+                }
+            }
+        }
         for (int i = SessionManager.gI().getSessions().size() - 1; i >= 0; i--) {
             ISession s = SessionManager.gI().getSessions().get(i);
             MySession session = (MySession) s;

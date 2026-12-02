@@ -11,6 +11,7 @@ import nro.models.services.PlayerService;
 import nro.models.services.Service;
 import nro.models.services.InventoryService;
 import nro.models.utils.Logger;
+import nro.models.database.PlayerDAO;
 import nro.models.utils.Util;
 import java.util.ArrayList;
 import java.util.List;
@@ -46,6 +47,11 @@ public class Trade {
     private int goldTrade2;
 
     public byte accept;
+    private boolean player1Locked;
+    private boolean player2Locked;
+    private boolean player1Accepted;
+    private boolean player2Accepted;
+    private boolean completed;
 
     private long lastTimeStart;
     private boolean start;
@@ -89,7 +95,10 @@ public class Trade {
         }
     }
 
-    public void addItemTrade(Player pl, byte index, int quantity) {
+    public synchronized void addItemTrade(Player pl, byte index, int quantity) {
+        if (completed || player1Locked || player2Locked || (!pl.equals(player1) && !pl.equals(player2))) {
+            return;
+        }
         if (index == -1) {
             if (pl.equals(this.player1)) {
                 goldTrade1 = 0;
@@ -221,7 +230,8 @@ public class Trade {
         return item.template.id != ConstItem.PHIEU_GIAM_GIA;
     }
 
-    public void cancelTrade() {
+    public synchronized void cancelTrade() {
+        if (completed || player1 == null || player2 == null) return;
         String notifiText = "Giao dịch bị hủy bỏ";
         Service.gI().sendThongBao(player1, notifiText);
         Service.gI().sendThongBao(player2, notifiText);
@@ -244,7 +254,8 @@ public class Trade {
         }
     }
 
-    public void dispose() {
+    public synchronized void dispose() {
+        if (player1 == null || player2 == null) return;
         player1.idMark.setPlayerTradeId(-1);
         player2.idMark.setPlayerTradeId(-1);
         TransactionService.PLAYER_TRADE.remove(player1);
@@ -257,7 +268,15 @@ public class Trade {
         this.itemsTrade2 = null;
     }
 
-    public void lockTran(Player pl) {
+    public synchronized void lockTran(Player pl) {
+        if (completed || player1 == null || player2 == null || (!pl.equals(player1) && !pl.equals(player2))) return;
+        if (pl.equals(player1)) {
+            if (player1Locked) return;
+            player1Locked = true;
+        } else {
+            if (player2Locked) return;
+            player2Locked = true;
+        }
         Message msg = null;
         try {
             msg = new Message(-86);
@@ -311,11 +330,21 @@ public class Trade {
         }
     }
 
-    public void acceptTrade() {
-        this.accept++;
-        if (this.accept == 2) {
+    public synchronized boolean acceptTrade(Player pl) {
+        if (completed || player1 == null || player2 == null) return false;
+        if (pl.equals(player1) && player1Locked && !player1Accepted) {
+            player1Accepted = true;
+        } else if (pl.equals(player2) && player2Locked && !player2Accepted) {
+            player2Accepted = true;
+        } else {
+            return false;
+        }
+        this.accept = (byte) ((player1Accepted ? 1 : 0) + (player2Accepted ? 1 : 0));
+        if (player1Accepted && player2Accepted) {
+            completed = true;
             this.startTrade();
         }
+        return true;
     }
 
     private void startTrade() {
@@ -355,14 +384,21 @@ public class Trade {
                     player1.inventory.itemsBag = itemsBag1;
                     player2.inventory.itemsBag = itemsBag2;
 
+                    if (!PlayerDAO.saveTradeState(player1, player2)) {
+                        player1.inventory.gold = gold1Before;
+                        player2.inventory.gold = gold2Before;
+                        player1.inventory.itemsBag = bag1Before;
+                        player2.inventory.itemsBag = bag2Before;
+                        tradeStatus = FAIL_SAVE;
+                    } else {
+                        HistoryTransactionDAO.insert(player1, player2, goldTrade1, goldTrade2, itemsTrade1, itemsTrade2,
+                                bag1Before, bag2Before, this.player1.inventory.itemsBag, this.player2.inventory.itemsBag,
+                                gold1Before, gold2Before, this.player1.inventory.gold, this.player2.inventory.gold);
+                    }
                     InventoryService.gI().sendItemBags(player1);
                     InventoryService.gI().sendItemBags(player2);
                     PlayerService.gI().sendInfoHpMpMoney(player1);
                     PlayerService.gI().sendInfoHpMpMoney(player2);
-
-                    HistoryTransactionDAO.insert(player1, player2, goldTrade1, goldTrade2, itemsTrade1, itemsTrade2,
-                            bag1Before, bag2Before, this.player1.inventory.itemsBag, this.player2.inventory.itemsBag,
-                            gold1Before, gold2Before, this.player1.inventory.gold, this.player2.inventory.gold);
                 }
                 sendNotifyTrade(tradeStatus);
             }
@@ -376,6 +412,7 @@ public class Trade {
     private static final byte FAIL_NOT_ENOUGH_BAG_P1 = 3;
     private static final byte FAIL_NOT_ENOUGH_BAG_P2 = 4;
     private static final byte FAIL_ACTVIE = 5;
+    private static final byte FAIL_SAVE = 6;
 
     private void sendNotifyTrade(byte status) {
         player1.idMark.setLastTimeTrade(System.currentTimeMillis());
@@ -406,6 +443,10 @@ public class Trade {
                         "Truy Cập: " + ServerManager.DOMAIN + "\n Để Mở Thành Viên");
                 Service.gI().sendThongBao(player2,
                         "Truy Cập: " + ServerManager.DOMAIN + "\n Để Mở Thành Viên");
+                break;
+            case FAIL_SAVE:
+                Service.gI().sendThongBao(player1, "Giao dịch thất bại, dữ liệu chưa được lưu. Vui lòng thử lại.");
+                Service.gI().sendThongBao(player2, "Giao dịch thất bại, dữ liệu chưa được lưu. Vui lòng thử lại.");
                 break;
         }
     }

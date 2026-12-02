@@ -32,6 +32,7 @@ import nro.models.map.service.MapService;
 import nro.models.services.Service;
 import nro.models.services.TaskService;
 import nro.models.utils.Logger;
+import nro.models.utils.GamePassword;
 import nro.models.utils.SkillUtil;
 import nro.models.utils.TimeUtil;
 import java.sql.Timestamp;
@@ -62,8 +63,17 @@ public class MrBlue {
         LocalResultSet rs = null;
         Player plInGame;
         try {
-            rs = LocalManager.executeQuery("select * from account where username = ? and password = ?", session.uu, session.pp);
-            if (rs.next()) {
+            rs = LocalManager.executeQuery("select * from account where username = ?", session.uu);
+            if (rs.next() && GamePassword.verify(rs.getString("password"), session.pp)) {
+                String oldPassword = rs.getString("password");
+                if (!oldPassword.startsWith("pbkdf2$") && !oldPassword.startsWith("$2")) {
+                    try {
+                        LocalManager.executeUpdate("UPDATE account SET password=? WHERE id=? AND password=?",
+                                GamePassword.hash(session.pp), rs.getInt("account.id"), oldPassword);
+                    } catch (Exception e) {
+                        Logger.logException(MrBlue.class, e, "Lỗi nâng cấp mật khẩu");
+                    }
+                }
                 session.userId = rs.getInt("account.id");
                 session.isAdmin = rs.getBoolean("is_admin");
                 session.lastTimeLogout = rs.getTimestamp("last_time_logout").getTime();

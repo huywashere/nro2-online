@@ -15,6 +15,10 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Date;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import nro.models.player.Player;
@@ -29,6 +33,70 @@ import nro.models.utils.Util;
 import com.google.gson.Gson;
 
 public class PlayerDAO {
+
+    private static String tradeBagJson(Player player) {
+        JSONArray bag = new JSONArray();
+        for (Item item : player.inventory.itemsBag) {
+            JSONArray entry = new JSONArray();
+            JSONArray options = new JSONArray();
+            if (item.isNotNullItem()) {
+                entry.add(item.template.id);
+                entry.add(item.quantity);
+                for (Item.ItemOption option : item.itemOptions) {
+                    JSONArray values = new JSONArray();
+                    values.add(option.optionTemplate.id);
+                    values.add(option.param);
+                    options.add(values.toJSONString());
+                }
+                entry.add(options.toJSONString());
+            } else {
+                entry.add(-1);
+                entry.add(0);
+                entry.add(options.toJSONString());
+            }
+            entry.add(item.createTime);
+            entry.add(item.expire);
+            bag.add(entry.toJSONString());
+        }
+        return bag.toJSONString();
+    }
+
+    private static void writeTradeState(Connection con, Player player) throws SQLException {
+        if (player.isBot) return;
+        JSONArray money = new JSONArray();
+        money.add(player.inventory.gold > Inventory.LIMIT_GOLD ? Inventory.LIMIT_GOLD : player.inventory.gold);
+        money.add(player.inventory.gem);
+        money.add(player.inventory.ruby);
+        money.add(player.inventory.coupon);
+        money.add(player.inventory.event);
+        try (PreparedStatement ps = con.prepareStatement("UPDATE player SET data_inventory=?, items_bag=? WHERE id=?")) {
+            ps.setString(1, money.toJSONString());
+            ps.setString(2, tradeBagJson(player));
+            ps.setLong(3, player.id);
+            if (ps.executeUpdate() != 1) throw new SQLException("Trade player missing: " + player.id);
+        }
+    }
+
+    public static boolean saveTradeState(Player first, Player second) {
+        try (Connection con = LocalManager.getConnection()) {
+            con.setAutoCommit(false);
+            try {
+                writeTradeState(con, first);
+                writeTradeState(con, second);
+                con.commit();
+                return true;
+            } catch (Exception e) {
+                con.rollback();
+                Logger.logException(PlayerDAO.class, e, "Lỗi lưu giao dịch");
+                return false;
+            } finally {
+                con.setAutoCommit(true);
+            }
+        } catch (Exception e) {
+            Logger.logException(PlayerDAO.class, e, "Lỗi kết nối khi lưu giao dịch");
+            return false;
+        }
+    }
 
     private static final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
 
@@ -364,7 +432,8 @@ public class PlayerDAO {
                 String inventory = dataArray.toJSONString();
                 dataArray.clear();
 
-                int mapId = player.mapIdBeforeLogout;
+                int mapId = player.zone != null && player.zone.map != null
+                        ? player.zone.map.mapId : player.mapIdBeforeLogout;
                 int x = player.location.x;
                 int y = player.location.y;
                 long hp = player.nPoint.hp;
@@ -1112,6 +1181,38 @@ public class PlayerDAO {
             }
         } catch (Exception e) {
             Logger.logException(PlayerDAO.class, e, "Lỗi đồng bộ số dư " + player.name);
+        }
+    }
+
+    public static void syncOnlineBalances(List<Player> players) {
+        Map<Integer, Player> online = new HashMap<>();
+        for (Player player : players) {
+            if (player != null && player.getSession() != null && player.getSession().userId > 0) {
+                online.put(player.getSession().userId, player);
+            }
+        }
+        if (online.isEmpty()) return;
+        List<Integer> ids = new ArrayList<>(online.keySet());
+        try (Connection con = LocalManager.getConnection()) {
+            for (int start = 0; start < ids.size(); start += 200) {
+                List<Integer> chunk = ids.subList(start, Math.min(start + 200, ids.size()));
+                String placeholders = String.join(",", java.util.Collections.nCopies(chunk.size(), "?"));
+                try (PreparedStatement ps = con.prepareStatement("SELECT id,vnd,tongnap,active FROM account WHERE id IN (" + placeholders + ")")) {
+                    for (int i = 0; i < chunk.size(); i++) ps.setInt(i + 1, chunk.get(i));
+                    try (ResultSet rs = ps.executeQuery()) {
+                        while (rs.next()) {
+                            Player player = online.get(rs.getInt("id"));
+                            if (player != null && player.getSession() != null) {
+                                player.getSession().vnd = rs.getInt("vnd");
+                                player.getSession().tongnap = rs.getInt("tongnap");
+                                player.getSession().actived = rs.getBoolean("active");
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            Logger.logException(PlayerDAO.class, e, "Lỗi đồng bộ số dư online");
         }
     }
 
