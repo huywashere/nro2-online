@@ -56,7 +56,7 @@ public class ServerManager {
     public static String timeStart;
     public static final Map<Object, Object> CLIENTS = new HashMap<>();
     public static String NAME_SERVER = "Ngọc Rồng Onlime";
-    public static String DOMAIN = "Server 1";
+    public static String DOMAIN = "https://nro2.online";
     public static String NAME = "Ngọc Rồng Online";
     public static String IP = "36.50.135.149";
     public static int PORT = 14445;

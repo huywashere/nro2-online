@@ -76,6 +76,7 @@ public class ToriBot extends Npc {
         }
         switch (pl.idMark.getIndexMenu()) {
             case 0 -> {
+                PlayerDAO.syncAccountBalances(pl);
                 switch (select) {
                     case 0 ->
                         createOtherMenu(pl, 1, "Nâng cấp VIP 1 bạn sẽ nhận được\n Mở Khóa Thành Viên !\n110 thỏi vàng, 1 phiếu giảm giá 80%\n1 Cải Trang Pan Vip 3 ngày\n1 Ván Bay Té Nước Vĩnh Viễn\n1 viên đá bảo vệ\nPet Heo hsd 3 ngày",
@@ -123,6 +124,7 @@ public class ToriBot extends Npc {
             Service.gI().sendThongBao(pl, "Bạn đã có VIP cấp " + pl.vip + ". Bạn vẫn có thể mua gói này để nhận lại phần thưởng.");
         }
 
+        PlayerDAO.syncAccountBalances(pl);
         if (pl.getSession().vnd < cost) {
             Service.gI().sendThongBao(pl, "Không đủ tiền (" + (cost / 1000) + "k) để mua VIP!");
             return;

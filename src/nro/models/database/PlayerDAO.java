@@ -1092,44 +1092,69 @@ public class PlayerDAO {
         return lastTimeLogout > lastTimeLogin;
     }
 
-    public static boolean subvnd(Player player, int num) {
-        PreparedStatement ps = null;
-        try (Connection con = LocalManager.getConnection();) {
-            if (player.getSession().vnd >= num) {
-            } else {
-                return false;
+    /**
+     * Refreshes cached account balance and activation state from the database
+     * so web top-ups take effect in-game without requiring a relog.
+     */
+    public static void syncAccountBalances(Player player) {
+        if (player == null || player.getSession() == null || player.getSession().userId <= 0) {
+            return;
+        }
+        try (Connection con = LocalManager.getConnection();
+             PreparedStatement ps = con.prepareStatement("SELECT vnd, tongnap, active FROM account WHERE id = ? LIMIT 1")) {
+            ps.setInt(1, player.getSession().userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    player.getSession().vnd = rs.getInt("vnd");
+                    player.getSession().tongnap = rs.getInt("tongnap");
+                    player.getSession().actived = rs.getBoolean("active");
+                }
             }
-            ps = con.prepareStatement("update account set vnd = vnd - ? where id = ?");
-            ps.setInt(1, num);
-            ps.setInt(2, player.getSession().userId);
-            ps.executeUpdate();
-            player.getSession().vnd -= num;
-
         } catch (Exception e) {
-            Logger.logException(PlayerDAO.class, e, "Lỗi update vnd " + player.name);
+            Logger.logException(PlayerDAO.class, e, "Lỗi đồng bộ số dư " + player.name);
+        }
+    }
+
+    private static boolean deductVnd(Player player, int num, boolean updateActive) {
+        if (player == null || player.getSession() == null || player.getSession().userId <= 0 || num < 0) {
             return false;
         }
-        return true;
+        if (!updateActive && num == 0) {
+            return false;
+        }
+        String sql = updateActive
+                ? "UPDATE account SET vnd = vnd - ?, active = ? WHERE id = ? AND vnd >= ?"
+                : "UPDATE account SET vnd = vnd - ? WHERE id = ? AND vnd >= ?";
+        try (Connection con = LocalManager.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            if (updateActive) {
+                ps.setInt(1, num);
+                ps.setInt(2, player.getSession().actived ? 1 : 0);
+                ps.setInt(3, player.getSession().userId);
+                ps.setInt(4, num);
+            } else {
+                ps.setInt(1, num);
+                ps.setInt(2, player.getSession().userId);
+                ps.setInt(3, num);
+            }
+            if (ps.executeUpdate() != 1) {
+                syncAccountBalances(player);
+                return false;
+            }
+            syncAccountBalances(player);
+            return true;
+        } catch (Exception e) {
+            Logger.logException(PlayerDAO.class, e, "Lỗi cập nhật vnd " + player.name);
+            return false;
+        }
+    }
+
+    public static boolean subvnd(Player player, int num) {
+        return deductVnd(player, num, false);
     }
 
     public static boolean MuaThanhVien(Player player, int num) {
-        PreparedStatement ps = null;
-        try (Connection con = LocalManager.getConnection();) {
-            if (player.getSession().vnd >= num) {
-            } else {
-                return false;
-            }
-            ps = con.prepareStatement("update account set vnd = (vnd - ?), active = ? where id = ?");
-            ps.setInt(1, num);
-            ps.setInt(2, player.getSession().actived ? 1 : 0);
-            ps.setInt(3, player.getSession().userId);
-            ps.executeUpdate();
-            player.getSession().vnd -= num;
-        } catch (Exception e) {
-            Logger.logException(PlayerDAO.class, e, "Lỗi update mua thành viên " + player.name);
-            return false;
-        }
-        return true;
+        return deductVnd(player, num, true);
     }
 
     public static void LogAddPoint(String name, int id, int point, String type) {

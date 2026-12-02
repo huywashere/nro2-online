@@ -1,4 +1,9 @@
 @ECHO OFF
-echo Sever Se Tu Khoi Dong Lai Sau 5 Phut Nua...
-timeout /t 300
-call run.bat
+cd /d "%~dp0"
+echo Sever se tu khoi dong lai sau 5 giay...
+timeout /t 5 /nobreak >nul
+if exist "%~dp0run-server-bg.bat" (
+    call "%~dp0run-server-bg.bat"
+) else (
+    call "%~dp0run.bat"
+)

@@ -145,6 +145,7 @@ public class Input {
 
                 case TRADE_GOLD -> {
                     int cuantity1 = Integer.parseInt(text[0]);
+                    PlayerDAO.syncAccountBalances(player);
                     if (!player.getSession().actived) {
                         Service.gI().sendThongBao(player, "Vui lòng kích hoạt tài khoản!");
                         break;
@@ -153,10 +154,9 @@ public class Input {
                         Service.gI().sendThongBao(player, "Tối thiểu 10.000Đ và tối đa 5.000.000Đ");
                         break;
                     }
-                    if (player.getSession().vnd < cuantity1) {
+                    if (player.getSession().vnd < cuantity1 || !PlayerDAO.subvnd(player, cuantity1)) {
                         Service.gI().sendThongBao(player, "Số dư không đủ, vui lòng nạp thêm");
                     } else {
-                        PlayerDAO.subvnd(player, cuantity1);
 
                         int soLuongThoiVang = (cuantity1 / 1000) * 4;
                         Item item457 = ItemService.gI().createNewItem((short) 457, soLuongThoiVang);
@@ -181,14 +181,14 @@ public class Input {
 
                 case TRADE_GEM -> {
                     int quantity = Integer.parseInt(text[0]);
+                    PlayerDAO.syncAccountBalances(player);
                     if (quantity < 10000 || quantity > 5_000_000) {
                         Service.gI().sendThongBao(player, "Tối thiểu 10.000Đ và tối đa 5.000.000Đ");
                         break;
                     }
-                    if (player.getSession().vnd < quantity) {
+                    if (player.getSession().vnd < quantity || !PlayerDAO.subvnd(player, quantity)) {
                         Service.gI().sendThongBao(player, "Số dư không đủ, vui lòng nạp thêm");
                     } else {
-                        PlayerDAO.subvnd(player, quantity);
 
                         player.inventory.gem += quantity;
                         Service.gI().sendMoney(player);
@@ -689,10 +689,12 @@ public class Input {
     }
 
     public void createFormTradeGold(Player pl) {
+        PlayerDAO.syncAccountBalances(pl);
         createForm(pl, TRADE_GOLD, "Tỉ lệ quy đổi: 10.000 vnđ = 40 Thỏi vàng \n Số dư hiện tại: " + pl.getSession().vnd, new SubInput("Số lượng", NUMERIC));
     }
 
     public void createFormTradeGem(Player pl) {
+        PlayerDAO.syncAccountBalances(pl);
         createForm(pl, TRADE_GEM, "Tỉ lệ quy đổi: 10.000 vnđ = 10000 ngọc \n Số dư hiện tại: " + pl.getSession().vnd, new SubInput("Số lượng", NUMERIC));
     }
 

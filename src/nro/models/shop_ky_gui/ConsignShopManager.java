@@ -1,6 +1,7 @@
 package nro.models.shop_ky_gui;
 
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,14 +32,42 @@ public class ConsignShopManager {
     public List<ConsignItem> listItem = new ArrayList<>();
 
     public void save() {
-        try (Connection con = LocalManager.getConnection();) {
-            Statement s = con.createStatement();
-            s.execute("TRUNCATE shop_ky_gui");
-            for (ConsignItem it : this.listItem) {
-                if (it != null) {
-                    s.execute(String.format("INSERT INTO `shop_ky_gui`(`id`, `player_id`, `tab`, `item_id`,`gold`, `gem`, `quantity`, `itemOption`, `isUpTop`, `isBuy`) VALUES ('%s','%s','%s','%s','%s','%s','%s','%s','%s','%s')",
-                            it.id, it.player_sell, it.tab, it.itemId, it.goldSell, it.gemSell, it.quantity, JSONValue.toJSONString(it.options).equals("null") ? "[]" : JSONValue.toJSONString(it.options), it.isUpTop, it.isBuy ? 1 : 0));
+        try (Connection con = LocalManager.getConnection()) {
+            boolean prevAutoCommit = con.getAutoCommit();
+            con.setAutoCommit(false);
+            try {
+                try (Statement s = con.createStatement()) {
+                    s.executeUpdate("DELETE FROM shop_ky_gui");
                 }
+                String sql = "INSERT INTO `shop_ky_gui`(`id`, `player_id`, `tab`, `item_id`, `gold`, `gem`, `quantity`, `itemOption`, `isUpTop`, `isBuy`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                try (PreparedStatement ps = con.prepareStatement(sql)) {
+                    for (ConsignItem it : this.listItem) {
+                        if (it != null) {
+                            String opts = JSONValue.toJSONString(it.options);
+                            if (opts == null || opts.equals("null")) {
+                                opts = "[]";
+                            }
+                            ps.setInt(1, it.id);
+                            ps.setInt(2, it.player_sell);
+                            ps.setByte(3, it.tab);
+                            ps.setShort(4, it.itemId);
+                            ps.setInt(5, it.goldSell);
+                            ps.setInt(6, it.gemSell);
+                            ps.setInt(7, it.quantity);
+                            ps.setString(8, opts);
+                            ps.setInt(9, it.isUpTop);
+                            ps.setInt(10, it.isBuy ? 1 : 0);
+                            ps.addBatch();
+                        }
+                    }
+                    ps.executeBatch();
+                }
+                con.commit();
+            } catch (Exception ex) {
+                con.rollback();
+                throw ex;
+            } finally {
+                con.setAutoCommit(prevAutoCommit);
             }
         } catch (Exception e) {
             e.printStackTrace();
