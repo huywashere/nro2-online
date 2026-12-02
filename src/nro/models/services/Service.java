@@ -1793,26 +1793,37 @@ public class Service {
     }
 
     public void changePassword(Player player, String oldPass, String newPass, String rePass) {
-        if (player.getSession().pp.equals(oldPass)) {
-            if (newPass.length() >= 6) {
-                if (newPass.equals(rePass)) {
-                    player.getSession().pp = newPass;
-                    try {
-                        LocalManager.executeUpdate("update account set password = ? where id = ? and username = ?",
-                                rePass, player.getSession().userId, player.getSession().uu);
-                        Service.gI().sendThongBao(player, "Đổi mật khẩu thành công!");
-                    } catch (Exception ex) {
-                        Service.gI().sendThongBao(player, "Đổi mật khẩu thất bại!");
-                        Logger.logException(Service.class, ex);
-                    }
-                } else {
-                    Service.gI().sendThongBao(player, "Mật khẩu nhập lại không đúng!");
+        if (newPass == null || newPass.length() < 6 || newPass.length() > 100) {
+            sendThongBao(player, "Mật khẩu phải có từ 6 đến 100 ký tự!");
+            return;
+        }
+        if (!newPass.equals(rePass)) {
+            sendThongBao(player, "Mật khẩu nhập lại không đúng!");
+            return;
+        }
+        try (java.sql.Connection con = LocalManager.getConnection();
+             java.sql.PreparedStatement read = con.prepareStatement("SELECT password FROM account WHERE id=? AND username=?")) {
+            read.setInt(1, player.getSession().userId);
+            read.setString(2, player.getSession().uu);
+            String stored;
+            try (java.sql.ResultSet rs = read.executeQuery()) {
+                if (!rs.next() || !nro.models.utils.GamePassword.verify(rs.getString(1), oldPass)) {
+                    sendThongBao(player, "Mật khẩu cũ không đúng!");
+                    return;
                 }
-            } else {
-                Service.gI().sendThongBao(player, "Mật khẩu ít nhất 6 ký tự!");
+                stored = rs.getString(1);
             }
-        } else {
-            Service.gI().sendThongBao(player, "Mật khẩu cũ không đúng!");
+            try (java.sql.PreparedStatement update = con.prepareStatement("UPDATE account SET password=? WHERE id=? AND password=?")) {
+                update.setString(1, nro.models.utils.GamePassword.hash(newPass));
+                update.setInt(2, player.getSession().userId);
+                update.setString(3, stored);
+                if (update.executeUpdate() != 1) throw new IllegalStateException("Password changed concurrently");
+            }
+            player.getSession().pp = newPass;
+            sendThongBao(player, "Đổi mật khẩu thành công!");
+        } catch (Exception ex) {
+            sendThongBao(player, "Đổi mật khẩu thất bại!");
+            Logger.logException(Service.class, ex);
         }
     }
 
