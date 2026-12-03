@@ -5,6 +5,8 @@ import nro.models.npc.Npc;
 import nro.models.player.Player;
 import nro.models.map.service.NpcService;
 import nro.models.map.service.ChangeMapService;
+import nro.models.services.Service;
+import nro.models.services_dungeon.BlackBallWarService;
 import nro.models.utils.Logger;
 import nro.models.utils.TimeUtil;
 
@@ -57,6 +59,16 @@ public class RongOmega extends Npc {
                         case 0 ->
                             NpcService.gI().createTutorial(player, tempId, this.avartar, ConstNpc.HUONG_DAN_BLACK_BALL_WAR);
                         case 1 -> {
+                            if (!BlackBallWarService.gI().canJoinBlackBallWar(player)) {
+                                if (player.getSession() == null || !player.getSession().actived) {
+                                    Service.gI().sendThongBao(player,
+                                            "Bạn cần kích hoạt thành viên để tham gia Ngọc Rồng Sao Đen.");
+                                } else {
+                                    Service.gI().sendThongBao(player,
+                                            "Bạn cần trên 20 triệu sức mạnh để tham gia Ngọc Rồng Sao Đen.");
+                                }
+                                break;
+                            }
                             player.idMark.setTypeChangeMap(ConstMap.CHANGE_BLACK_BALL);
                             ChangeMapService.gI().openChangeMapTab(player);
                         }

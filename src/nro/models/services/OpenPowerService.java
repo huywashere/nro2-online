@@ -46,8 +46,10 @@ public class OpenPowerService {
     }
 
     public boolean openPowerSpeed(Player player) {
-        if (player.nPoint.limitPower < NPoint.MAX_LIMIT) {
-            player.nPoint.limitPower++;
+        Player target = player.isPet ? ((Pet) player).master : player;
+        if (target.nPoint.limitPower < NPoint.MAX_LIMIT) {
+            target.nPoint.limitPower++;
+            target.nPoint.normalizePowerLimit();
             if (!player.isPet) {
                 Service.gI().sendThongBao(player, "Giới hạn sức mạnh của bạn đã được tăng lên 1 bậc");
             } else {

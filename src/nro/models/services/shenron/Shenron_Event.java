@@ -16,6 +16,7 @@ import nro.models.services.PlayerService;
 import nro.models.database.PlayerDAO;
 import nro.models.utils.SkillUtil;
 import nro.models.utils.Util;
+import static nro.models.combine.CombineService.MAX_LEVEL_ITEM;
 
 /**
  *
@@ -236,13 +237,13 @@ public class Shenron_Event {
                             for (Item.ItemOption io : item.itemOptions) {
                                 if (io.optionTemplate.id == 72) {
                                     level = io.param;
-                                    if (level < 7) {
+                                    if (level < MAX_LEVEL_ITEM) {
                                         io.param++;
                                     }
                                     break;
                                 }
                             }
-                            if (level < 7) {
+                            if (level < MAX_LEVEL_ITEM) {
                                 if (level == 0) {
                                     item.itemOptions.add(new Item.ItemOption(72, 1));
                                 }

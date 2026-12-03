@@ -22,6 +22,7 @@ import nro.models.consts.ConstTaskBadges;
 import nro.models.services_dungeon.BlackBallWarService;
 import nro.models.map.service.ItemMapService;
 import nro.models.task.BadgesTaskService;
+import nro.models.database.PlayerDAO;
 
 /**
  *
@@ -766,6 +767,7 @@ public class InventoryService {
             } catch (Exception e) {
             }
             player.charms.addTimeCharms(item.template.id, min);
+            PlayerDAO.updatePlayer(player);
             return true;
         }
 

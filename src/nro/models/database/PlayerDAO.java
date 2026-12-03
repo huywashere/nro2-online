@@ -105,7 +105,7 @@ public class PlayerDAO {
     public static boolean createNewPlayer(int userId, String name, byte gender, int hair) {
         try {
             JSONArray dataArray = new JSONArray();
-            int greenGem = (Manager.TEST) ? 1000000000 : 10000;
+            int greenGem = (Manager.TEST) ? 1000000000 : 5000;
             dataArray.add(2000); //vàng
             dataArray.add(greenGem); //ngọc xanh
             dataArray.add(0); //hồng ngọc
@@ -197,8 +197,8 @@ public class PlayerDAO {
                 if (i == 0) { //thỏi vàng
                     opt.add(2); //id option
                     opt.add(8); //param option
-                    item.add(63); //id item
-                    item.add(10); //số lượng
+                    item.add(0); //id item
+                    item.add(0); //số lượng
                     options.add(opt.toJSONString());
                     opt.clear();
                 } else {
@@ -677,14 +677,14 @@ public class PlayerDAO {
                 dataArray.add((player.itemTime.isUseMayDo ? (ItemTime.TIME_MAY_DO - (System.currentTimeMillis() - player.itemTime.lastTimeUseMayDo)) : 0));
                 dataArray.add(player.itemTime.getRemainingCoBonLaTime());
                 dataArray.add((player.itemTime.isUseKhoBauX2 ? (ItemTime.TIME_MAY_DO - (System.currentTimeMillis() - player.itemTime.lastTimeUseKhoBauX2)) : 0));
-                dataArray.add((player.itemTime.isUseBuaSanta ? (ItemTime.TIME_BUA_SANTA - (System.currentTimeMillis() - player.itemTime.lastTimeBuaSanta)) : 0));
+                dataArray.add(Math.min(ItemTime.MAX_ACCUMULATED_BUFF_TIME, player.itemTime.getRemainingBuaSantaTime()));
 
                 dataArray.add((player.itemTime.isEatMeal ? (ItemTime.TIME_EAT_MEAL - (System.currentTimeMillis() - player.itemTime.lastTimeEatMeal)) : 0));
                 dataArray.add(player.itemTime.iconMeal);
                 dataArray.add((player.itemTime.isUseTDLT ? ((player.itemTime.timeTDLT - (System.currentTimeMillis() - player.itemTime.lastTimeUseTDLT)) / 60 / 1000) : 0));
                 dataArray.add((player.itemTime.isUseCMS ? (ItemTime.TIME_CMS - (System.currentTimeMillis() - player.itemTime.lastTimeUseCMS)) : 0));
                 dataArray.add((player.itemTime.isUseGTPT ? (ItemTime.TIME_ITEM - (System.currentTimeMillis() - player.itemTime.lastTimeUseGTPT)) : 0));
-                dataArray.add((player.itemTime.isUseDK ? (ItemTime.TIME_DK - (System.currentTimeMillis() - player.itemTime.lastTimeUseDK)) : 0));
+                dataArray.add(Math.min(ItemTime.MAX_ACCUMULATED_BUFF_TIME, player.itemTime.getRemainingDKTime()));
                 dataArray.add((player.itemTime.isUseRX ? ((player.itemTime.timeRX - (System.currentTimeMillis() - player.itemTime.lastTimeUseRX)) / 60 / 1000) : 0));
                 dataArray.add((player.itemTime.isEatMeal2 ? (ItemTime.TIME_EAT_MEAL - (System.currentTimeMillis() - player.itemTime.lastTimeEatMeal2)) : 0));
                 dataArray.add(player.itemTime.iconMeal2);
@@ -699,6 +699,8 @@ public class PlayerDAO {
                 long now = System.currentTimeMillis();
                 dataArray.add(Math.max(0, player.itemTime.coBonLaHudUntil - now));
                 dataArray.add(Math.max(0, player.privateTicketHudUntil - now));
+                dataArray.add(Math.min(ItemTime.MAX_ACCUMULATED_BUFF_TIME, player.itemTime.getRemainingDKTime()));
+                dataArray.add(Math.min(ItemTime.MAX_ACCUMULATED_BUFF_TIME, player.itemTime.getRemainingBuaSantaTime()));
                 String itemTime = dataArray.toJSONString();
                 dataArray.clear();
 
@@ -707,6 +709,7 @@ public class PlayerDAO {
                 dataArray.add(player.playerTask.taskMain.index);
                 dataArray.add(player.playerTask.taskMain.subTasks.get(player.playerTask.taskMain.index).count);
                 dataArray.add(player.playerTask.taskMain.lastTime);
+                dataArray.add(player.playerTask.taskMain.countMotherKillsFor7Stars);
                 String task = dataArray.toJSONString();
                 dataArray.clear();
 
@@ -1040,6 +1043,9 @@ public class PlayerDAO {
                 dataArray.add(player.checkTopReward1);
                 dataArray.add(player.checkTopReward2);
                 dataArray.add(player.checkTopReward3);
+                player.getPrisonMobGoldRemainingToday();
+                dataArray.add(player.prisonMobGoldEarnedToday);
+                dataArray.add(player.prisonMobGoldDate);
                 String dataEvent = dataArray.toJSONString();
                 dataArray.clear();
 

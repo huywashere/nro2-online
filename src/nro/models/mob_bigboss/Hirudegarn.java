@@ -65,29 +65,7 @@ public class Hirudegarn extends BigBoss {
                 }
             }
 
-            int trai = 0;
-            int phai = 1;
-            int next = 0;
-            for (int i = 0; i < 30; i++) {
-                int X = next == 0 ? -5 * trai : 5 * phai;
-                if (next == 0) {
-                    trai++;
-                } else {
-                    phai++;
-                }
-                next = next == 0 ? 1 : 0;
-                if (trai > 10) {
-                    trai = 0;
-                }
-                if (phai > 10) {
-                    phai = 1;
-                }
-                Service.gI().dropItemMap(
-                        this.zone,
-                        new ItemMap(zone, 190, 32000, this.location.x + X, this.location.y, -1)
-                );
-            }
-            if (Util.isTrue(20, 100)) {
+            if (lvMob == 3) {
                 ItemMap it = new ItemMap(this.zone, 568, 1, this.location.x, this.zone.map.yPhysicInTop(this.location.x,
                         this.location.y - 24), -1);
                 Service.gI().dropItemMap(this.zone, it);

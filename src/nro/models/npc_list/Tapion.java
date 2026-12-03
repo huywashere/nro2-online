@@ -29,14 +29,17 @@ public class Tapion extends Npc {
             switch (select) {
                 case 0 -> {
                     if (mapId == 19) {
-                        if (player.nPoint.power <= 2_000_000_000L) {
+                        if (player.nPoint.power < 2_000_000_000L) {
                             Service.gI().sendThongBao(player,
-                                    "Yêu cầu sức mạnh lớn hơn 2 tỷ mới được vào Thành phố Santa");
+                                    "Yêu cầu sức mạnh tối thiểu 2 tỷ và kích hoạt thành viên mới được vào Thành phố Santa");
+                        } else if (player.getSession() == null || !player.getSession().actived) {
+                            Service.gI().sendThongBao(player,
+                                    "Yêu cầu kích hoạt thành viên mới được vào Thành phố Santa");
                         } else if (TimeUtil.isHirudegarnMapOpen()) {
                             ChangeMapService.gI().changeMapNonSpaceship(player, 126, 200 + Util.nextInt(-100, 100), 360);
                         } else {
                             Service.gI().sendThongBao(player,
-                                    "Thành phố Santa mở cửa hằng ngày từ 10h-11h và 15h-16h (giờ Việt Nam)");
+                                    "Thành phố Santa mở cửa hằng ngày từ 10h-11h và 15h-16h");
                         }
                     } else if (mapId == 126) {
                         ChangeMapService.gI().changeMapNonSpaceship(player, 19, 1000 + Util.nextInt(-100, 100), 360);

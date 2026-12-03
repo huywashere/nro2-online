@@ -949,26 +949,20 @@ public class Service {
         }
 
         if (player.isPet) {
-            player.nPoint.powerUp(param);
-            player.nPoint.tiemNangUp(param);
+            long petPowerGained = player.nPoint.powerUp(param);
+            player.nPoint.tiemNangUp(petPowerGained);
 
             Player master = ((Pet) player).master;
 
             long masterParam = (long) (param * 0.5);
-            masterParam = master.nPoint.calSubTNSM(masterParam);
 
             long maxPower = master.nPoint.getPowerLimit();
             if (master.nPoint.power >= maxPower) {
                 return;
             }
-            if (master.nPoint.power + masterParam > maxPower) {
-                masterParam = maxPower - master.nPoint.power;
+            if (masterParam > 0) {
+                addSMTN(master, type, masterParam, true);
             }
-
-            master.nPoint.powerUp(masterParam);
-            master.nPoint.tiemNangUp(masterParam);
-
-            addSMTN(master, type, masterParam, true);
 
         } else if (player.isBot) {
             player.nPoint.power += param;
@@ -980,23 +974,27 @@ public class Service {
             if (player.nPoint.power >= maxPower) {
                 return;
             }
-            if (player.nPoint.power + param > maxPower) {
-                param = maxPower - player.nPoint.power;
-                if (param <= 0) {
-                    return;
-                }
-            }
 
             switch (type) {
                 case 1:
+                    param = Math.min(param, maxPower - player.nPoint.power);
+                    if (param <= 0) {
+                        return;
+                    }
                     player.nPoint.tiemNangUp(param);
                     break;
                 case 2:
-                    player.nPoint.powerUp(param);
+                    param = player.nPoint.powerUp(param);
+                    if (param <= 0) {
+                        return;
+                    }
                     player.nPoint.tiemNangUp(param);
                     break;
                 default:
-                    player.nPoint.powerUp(param);
+                    param = player.nPoint.powerUp(param);
+                    if (param <= 0) {
+                        return;
+                    }
                     break;
             }
 

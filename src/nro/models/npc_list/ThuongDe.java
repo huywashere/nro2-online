@@ -5,12 +5,10 @@ import nro.models.consts.ConstNpc;
 import nro.models.services_dungeon.TrainingService;
 import nro.models.npc.Npc;
 import nro.models.player.Player;
-import nro.models.services.InventoryService;
 import nro.models.map.service.NpcService;
 import nro.models.services.Service;
 import nro.models.map.service.ChangeMapService;
 import nro.models.services_func.LuckyRound;
-import nro.models.shop.ShopService;
 
 public class ThuongDe extends Npc {
 
@@ -96,14 +94,7 @@ public class ThuongDe extends Npc {
                             case 3 ->
                                 ChangeMapService.gI().changeMapBySpaceShip(player, 48, -1, 354);
                             case 4 ->
-                                this.createOtherMenu(player, ConstNpc.MENU_CHOOSE_LUCKY_ROUND,
-                                        "Con muốn làm gì nào?", "Quay bằng\nvàng",
-                                        "Vòng quay\nđặc biệt",
-                                        "Rương phụ\n("
-                                        + (player.inventory.itemsBoxCrackBall.size()
-                                        - InventoryService.gI().getCountEmptyListItem(player.inventory.itemsBoxCrackBall))
-                                        + " món)",
-                                        "Xóa hết\ntrong rương", "Đóng");
+                                LuckyRound.gI().notifyUnavailable(player);
                         }
                     } else if (player.idMark.getIndexMenu() == 2001) {
                         switch (select) {
@@ -133,20 +124,7 @@ public class ThuongDe extends Npc {
                                 TrainingService.gI().callBoss(player, BossID.THUONG_DE, false);
                         }
                     } else if (player.idMark.getIndexMenu() == ConstNpc.MENU_CHOOSE_LUCKY_ROUND) {
-                        switch (select) {
-                            case 0 ->
-                                LuckyRound.gI().openCrackBallUI(player, LuckyRound.USING_GOLD);
-                            case 1 ->
-                                LuckyRound.gI().openCrackBallVipUI(player, LuckyRound.USING_GOLD);
-                            case 2 ->
-                                ShopService.gI().opendShop(player, "ITEMS_LUCKY_ROUND", true);
-                            case 3 ->
-                                NpcService.gI().createMenuConMeo(player,
-                                        ConstNpc.CONFIRM_REMOVE_ALL_ITEM_LUCKY_ROUND, this.avartar,
-                                        "Con có chắc muốn xóa hết vật phẩm trong rương phụ? Sau khi xóa "
-                                        + "sẽ không thể khôi phục!",
-                                        "Đồng ý", "Hủy bỏ");
-                        }
+                        LuckyRound.gI().notifyUnavailable(player);
                     }
                 }
                 case 141 -> {

@@ -164,6 +164,7 @@ public class TrainingService {
                             Service.gI().addSMTN(player, (byte) 2, tnsm, false);
                             player.teleTapTuDong = true;
                             player.thongBaoTapTuDong = "Bạn tăng được " + Util.numberToMoney(tnsm) + " sức mạnh trong thời gian " + (time / 60) + " phút tập luyện Offline, -1 ngọc (phí đăng ký tập tự động)";
+                            ChangeMapService.gI().markZoneChangeCooldown(player, 5);
                             ChangeMapService.gI().changeMapBySpaceShip(player, player.mapIdDangTapTuDong, 0, Util.nextInt(200, 400));
                             Service.gI().sendMoney(player);
                         } catch (InterruptedException e) {

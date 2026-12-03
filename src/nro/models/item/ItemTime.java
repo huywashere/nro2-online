@@ -31,6 +31,7 @@ public class ItemTime {
     public static final int TIME_CMS = 3600000;
     public static final int TIME_DK = 1800000;
     public static final int TIME_NCD = 1800000;
+    public static final long MAX_ACCUMULATED_BUFF_TIME = 500L * 60 * 1000;
 
     private Player player;
 
@@ -127,6 +128,18 @@ public class ItemTime {
         return Math.max(0, this.lastTimeUseCoBonLa + duration - System.currentTimeMillis());
     }
 
+    public long getRemainingDKTime() {
+        return getRemainingTime(this.isUseDK, this.lastTimeUseDK, TIME_DK);
+    }
+
+    public long getRemainingBuaSantaTime() {
+        return getRemainingTime(this.isUseBuaSanta, this.lastTimeBuaSanta, TIME_BUA_SANTA);
+    }
+
+    private long getRemainingTime(boolean active, long lastTime, long duration) {
+        return active ? Math.max(0, lastTime + duration - System.currentTimeMillis()) : 0;
+    }
+
     public void update() {
         if (isEatMeal) {
             if (Util.canDoWithTime(lastTimeEatMeal, TIME_EAT_MEAL)) {
@@ -217,11 +230,13 @@ public class ItemTime {
         }
         if (isOpenPower) {
             if (Util.canDoWithTime(lastTimeOpenPower, TIME_OPEN_POWER)) {
-                player.nPoint.limitPower++;
-                if (player.nPoint.limitPower > NPoint.MAX_LIMIT) {
-                    player.nPoint.limitPower = NPoint.MAX_LIMIT;
+                if (player.nPoint.limitPower < NPoint.MAX_LIMIT) {
+                    player.nPoint.limitPower++;
+                    player.nPoint.normalizePowerLimit();
+                    Service.gI().sendThongBao(player, "Giới hạn sức mạnh của bạn đã được tăng lên 1 bậc");
+                } else {
+                    Service.gI().sendThongBao(player, "Sức mạnh của bạn đã đạt tới mức tối đa");
                 }
-                Service.gI().sendThongBao(player, "Giới hạn sức mạnh của bạn đã được tăng lên 1 bậc");
                 isOpenPower = false;
             }
         }

@@ -188,6 +188,7 @@ public class ToriBot extends Npc {
         pet.itemOptions.add(new ItemOption(95, 15));
         pet.itemOptions.add(new ItemOption(96, 15));
         pet.itemOptions.add(new ItemOption(236, 150));
+        pet.itemOptions.add(new ItemOption(88, 20));
         pet.itemOptions.add(new ItemOption(93, 3)); // HSD 7 ngày
 
         Item hammer = ItemService.gI().createNewItem((short) 1256);

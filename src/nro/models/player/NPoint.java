@@ -35,7 +35,17 @@ import nro.models.utils.TimeUtil;
  */
 public class NPoint {
 
-    public static final byte MAX_LIMIT = 9;
+    public static final byte MAX_LIMIT = 6;
+    public static final long MAX_POWER = 60_010_000_000L;
+    private static final long[] POWER_GAIN_MILESTONES = {
+        20_000_000_000L,
+        30_000_000_000L,
+        40_000_000_000L,
+        50_000_000_000L,
+        55_000_000_000L,
+        MAX_POWER
+    };
+    private static final int[] POWER_GAIN_PERCENTAGES = {100, 80, 60, 40, 25, 10};
 
     @Setter
     private Player player;
@@ -1635,9 +1645,6 @@ public class NPoint {
             if (this.player.charms.tdTriTue4 > System.currentTimeMillis()) {
                 tiemNang += tn * 4;
             }
-            if (this.player.charms.tdTriTue4 > System.currentTimeMillis()) {
-                tiemNang += tn * 4;
-            }
             if (this.player.effectSkill.isChibi && this.player.typeChibi == 2) {
                 tiemNang += tn * 3;
             }
@@ -1654,9 +1661,6 @@ public class NPoint {
             }
             if (this.intrinsic != null && this.intrinsic.id == 24) {
                 tiemNang += ((long) tiemNang * this.intrinsic.param1 / 100);
-            }
-            if (this.power >= 60_000_000_000L) {
-                tiemNang -= ((long) tiemNang * 80 / 100);
             }
             if (this.player.isPet) {
                 if (((Pet) this.player).master.itemTime.isUseBuaSanta) {
@@ -1683,27 +1687,14 @@ public class NPoint {
                 }
             }
             tiemNang *= Manager.RATE_EXP_SERVER;
-            tiemNang = calSubTNSM(tiemNang);
+            if (player.isPet) {
+                tiemNang *= 2;
+            }
             if (tiemNang <= 0) {
                 tiemNang = 1;
             }
         } else {
             tiemNang = 10;
-        }
-        return tiemNang;
-    }
-
-    public long calSubTNSM(long tiemNang) {
-        if (power >= 90_000_000_000L) {
-            tiemNang /= 100;
-        } else if (power >= 80_000_000_000L) {
-            tiemNang /= 90;
-        } else if (power >= 60_000_000_000L) {
-            tiemNang /= 50;
-        } else if (power >= 50_000_000_000L) {
-            tiemNang /= 40;
-        } else if (power >= 40_000_000_000L) {
-            tiemNang /= 30;
         }
         return tiemNang;
     }
@@ -1735,6 +1726,9 @@ public class NPoint {
     }
 
     public long getPowerLimit() {
+        if (limitPower >= MAX_LIMIT) {
+            return MAX_POWER;
+        }
         switch (limitPower) {
             case 0:
                 return 17999999999L;
@@ -1749,22 +1743,61 @@ public class NPoint {
             case 5:
                 return 50010000000L;
             case 6:
-                return 60010000000L;
-            case 7:
-                return 70010000000L;
-            case 8:
-                return 80010000000L;
-            case 9:
-                return 90010000000L;
+                return MAX_POWER;
             default:
                 return 0;
         }
     }
 
+    public void normalizePowerLimit() {
+        if (limitPower < 0) {
+            limitPower = 0;
+        } else if (limitPower > MAX_LIMIT) {
+            limitPower = MAX_LIMIT;
+        }
+        power = Math.min(power, getPowerLimit());
+        syncPetLimitAndLevelWithMaster();
+    }
+
+    public void syncPetLimitAndLevelWithMaster() {
+        if (player == null || player.isPet || player.pet == null || player.pet.nPoint == null) {
+            return;
+        }
+        player.pet.nPoint.limitPower = limitPower;
+        player.pet.nPoint.power = getPowerForLevel(Service.gI().getCurrLevel(player));
+        player.pet.nPoint.normalizePowerLimit();
+    }
+
+    private long getPowerForLevel(int level) {
+        return switch (level) {
+            case 1 -> 3000L;
+            case 2 -> 15000L;
+            case 3 -> 40000L;
+            case 4 -> 90000L;
+            case 5 -> 170000L;
+            case 6 -> 340000L;
+            case 7 -> 700000L;
+            case 8 -> 1500000L;
+            case 9 -> 15000000L;
+            case 10 -> 150000000L;
+            case 11 -> 1500000000L;
+            case 12 -> 5000000000L;
+            case 13 -> 10000000000L;
+            case 14 -> 40000000000L;
+            case 15 -> 50010000000L;
+            case 16 -> 60010000000L;
+            case 17 -> 70010000000L;
+            case 18 -> 80010000000L;
+            case 19 -> 90010000000L;
+            default -> 0L;
+        };
+    }
+
     public long getPowerNextLimit() {
+        if (limitPower >= MAX_LIMIT) {
+            return 0;
+        }
         switch (limitPower + 1) {
-            case 0:
-                return 17999999999L;
             case 1:
                 return 19999999999L;
             case 2:
@@ -1777,12 +1810,6 @@ public class NPoint {
                 return 50010000000L;
             case 6:
                 return 60010000000L;
-            case 7:
-                return 70010000000L;
-            case 8:
-                return 80010000000L;
-            case 9:
-                return 90010000000L;
             default:
                 return 0;
         }
@@ -1896,9 +1923,50 @@ public class NPoint {
         }
     }
 
-    public void powerUp(long power) {
-        this.power += power;
+    public long powerUp(long power) {
+        long powerLimit = getPowerLimit();
+        long powerGained = 0;
+        if (power > 0 && this.power < powerLimit) {
+            powerGained = Math.min(getAdjustedPowerGain(power, powerLimit), powerLimit - this.power);
+            this.power += powerGained;
+        }
+        syncPetLimitAndLevelWithMaster();
         TaskService.gI().checkDoneTaskPower(player, this.power);
+        return powerGained;
+    }
+
+    private long getAdjustedPowerGain(long rawGain, long powerLimit) {
+        long remainingRawGain = rawGain;
+        long adjustedGain = 0;
+        long currentPower = this.power;
+        int milestoneIndex = 0;
+
+        while (remainingRawGain > 0 && currentPower < powerLimit) {
+            while (milestoneIndex < POWER_GAIN_MILESTONES.length - 1
+                    && currentPower >= POWER_GAIN_MILESTONES[milestoneIndex]) {
+                milestoneIndex++;
+            }
+
+            long milestone = Math.min(powerLimit, POWER_GAIN_MILESTONES[milestoneIndex]);
+            long roomInMilestone = milestone - currentPower;
+            if (roomInMilestone <= 0) {
+                break;
+            }
+
+            int percentage = POWER_GAIN_PERCENTAGES[milestoneIndex];
+            long rawGainToReachMilestone = (roomInMilestone * 100 + percentage - 1) / percentage;
+            if (remainingRawGain >= rawGainToReachMilestone) {
+                adjustedGain += roomInMilestone;
+                currentPower = milestone;
+                remainingRawGain -= rawGainToReachMilestone;
+            } else {
+                long partialGain = remainingRawGain * percentage / 100;
+                adjustedGain += Math.min(Math.max(1, partialGain), roomInMilestone);
+                break;
+            }
+        }
+
+        return adjustedGain;
     }
 
     public void tiemNangUp(long tiemNang) {

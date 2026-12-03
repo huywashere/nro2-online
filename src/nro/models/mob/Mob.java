@@ -8,6 +8,7 @@ import nro.models.consts.ConstMap;
 import nro.models.consts.ConstMob;
 import nro.models.consts.ConstTask;
 import nro.models.consts.ConstItem;
+import nro.models.consts.ConstPlayer;
 import nro.models.item.Item;
 import nro.models.map.ItemMap;
 import java.util.List;
@@ -771,9 +772,14 @@ public class Mob {
                 }
             }
         }
-        if (MapService.gI().isMapNgucTu(mapid) && isGoldDrop(player, 10, 100)) {
+        if (MapService.gI().isMapNgucTu(mapid)
+                && player.getPrisonMobGoldRemainingToday() > 0
+                && isGoldDrop(player, 10, 100)) {
             int vang = applyGoldDropBonus(player, Util.nextInt(5000, 15000));
-            list.add(new ItemMap(zone, 190, vang, x, yEnd, player.id));
+            long vangDuocPhep = player.recordPrisonMobGold(vang);
+            if (vangDuocPhep > 0) {
+                list.add(new ItemMap(zone, 190, (int) vangDuocPhep, x, yEnd, player.id));
+            }
         }
         if (Util.isTrue(1, 100000000)) {
             int ngoc = Util.nextInt(1, 1);
@@ -817,7 +823,7 @@ public class Mob {
         }
         if (canDropActivationItem && MapService.gI().isMapRiengTu(mapid)) {
             //========================Đồ Kích Hoạt Map Riêng Tư========================
-            int baseTileDrop = 8000;
+            int baseTileDrop = 2000;
             double tileDrop = baseTileDrop;
 
             double percentFromOption236 = getDropLuckBonusPercent(player);
@@ -923,8 +929,8 @@ public class Mob {
 
         // END
         //========================Đồ Sao 3 Map Đầu========================
-        if (((Util.isTrue(50, 100))) && MapService.gI().isMapUpSKH(mapid)) {
-            int baseRate = 50 ;
+        if (((Util.isTrue(90, 100))) && MapService.gI().isMapUpSKH(mapid)) {
+            int baseRate = 15 ;
             if (player.itemTime.isUseCoBonLa) {
                 baseRate = (int) (baseRate * (1 + 0.15));
             }
@@ -974,7 +980,7 @@ public class Mob {
             if (player.itemTime.isUseCoBonLa) {
                 rate = (int) (rate * 0.85);
             }
-            if (Util.isTrue(100, 50000)) {
+            if (Util.isTrue(5000, 50000)) {
                 ItemMap it = ItemService.gI().randDoTL(this.zone, 1, x, yEnd, player.id);
                 list.add(it);
                    ChatGlobalService.gI().ThongBaoRoiDo(player, "[ Hệ Thống ] " + player.name + " vừa nhặt được " + it.itemTemplate.name + " tại " + this.zone.map.mapName + " khu " + this.zone.zoneId);
@@ -1040,7 +1046,7 @@ public class Mob {
         //    list.add(new ItemMap(zone, Util.nextInt(541, 542), 1, x, yEnd, player.id));
      //   }
 
-        if (this.zone.map.mapId >= 0 && wearsCrystalDropCostume(player) && Util.isTrue(2, 100)) {
+        if (this.zone.map.mapId >= 0 && wearsCrystalDropCostume(player) && Util.isTrue(30, 100)) {
             list.add(new ItemMap(Util.spl(zone, Util.nextInt(441, 447), 1, x, this.location.y, player.id)));
         }
 
@@ -1075,21 +1081,18 @@ public class Mob {
             case ConstMob.THAN_LAN_ME:
             case ConstMob.QUY_BAY_ME:
             case ConstMob.PHI_LONG_ME:
+                boolean isCorrectMob = player.gender == ConstPlayer.TRAI_DAT && tempId == ConstMob.PHI_LONG_ME
+                        || player.gender == ConstPlayer.NAMEC && tempId == ConstMob.QUY_BAY_ME
+                        || player.gender == ConstPlayer.XAYDA && tempId == ConstMob.THAN_LAN_ME;
                 if (player.isPl()
                         && TaskService.gI().getIdTask(player) == ConstTask.TASK_8_1
-                        && player.playerTask.taskMain.index >= 0
-                        && player.playerTask.taskMain.index < player.playerTask.taskMain.subTasks.size()) {
-                    var task = player.playerTask.taskMain;
-                    var subTask = task.subTasks.get(task.index);
-                    boolean isCorrectMob = player.gender == 0 && tempId == 11
-                            || player.gender == 1 && tempId == 12
-                            || player.gender == 2 && tempId == 10;
-                    if (player.zone.map.mapId == subTask.mapId
-                            && subTask.count < subTask.maxCount
-                            && isCorrectMob) {
+                        && isCorrectMob
+                        && player.playerTask.taskMain.countMotherKillsFor7Stars < 5) {
+                    player.playerTask.taskMain.countMotherKillsFor7Stars++;
+                    if (player.playerTask.taskMain.countMotherKillsFor7Stars == 5) {
                         if (InventoryService.gI().isExistItemBag(player, ConstItem.NGOC_RONG_7_SAO)) {
                             TaskService.gI().checkDoneTaskFind7Stars(player);
-                        } else if (!ItemMapService.gI().findItemMapByPlayer(player, ConstItem.NGOC_RONG_7_SAO)) {
+                        } else {
                             itemMap = new ItemMap(zone, ConstItem.NGOC_RONG_7_SAO, 1, location.x, location.y, player.id);
                             itemMap.isTaskFind7Stars = true;
                         }

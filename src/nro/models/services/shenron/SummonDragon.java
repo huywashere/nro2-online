@@ -21,6 +21,7 @@ import java.util.List;
 import nro.models.consts.ConstTaskBadges;
 import nro.models.server.Maintenance;
 import nro.models.task.BadgesTaskService;
+import static nro.models.combine.CombineService.MAX_LEVEL_ITEM;
 
 /**
  *
@@ -301,13 +302,13 @@ public class SummonDragon {
                             for (ItemOption io : item.itemOptions) {
                                 if (io.optionTemplate.id == 72) {
                                     level = io.param;
-                                    if (level < 7) {
+                                    if (level < MAX_LEVEL_ITEM) {
                                         io.param++;
                                     }
                                     break;
                                 }
                             }
-                            if (level < 7) {
+                            if (level < MAX_LEVEL_ITEM) {
                                 if (level == 0) {
                                     item.itemOptions.add(new ItemOption(72, 1));
                                 }
@@ -390,13 +391,13 @@ public class SummonDragon {
                                 for (ItemOption io : item.itemOptions) {
                                     if (io.optionTemplate.id == 72) {
                                         level = io.param;
-                                        if (level < 7) {
+                                        if (level < MAX_LEVEL_ITEM) {
                                             io.param++;
                                         }
                                         break;
                                     }
                                 }
-                                if (level < 7) {
+                                if (level < MAX_LEVEL_ITEM) {
                                     if (level == 0) {
                                         item.itemOptions.add(new ItemOption(72, 1));
                                     }

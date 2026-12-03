@@ -33,6 +33,7 @@ import nro.models.skill.Skill;
 import nro.models.network.Message;
 import nro.models.map.service.ChangeMapService;
 import nro.models.utils.SkillUtil;
+import nro.models.database.PlayerDAO;
 import nro.models.services.Service;
 import nro.models.utils.Util;
 import nro.models.network.MySession;
@@ -1534,7 +1535,8 @@ public class UseItem {
     }
 
     private void useItemTime(Player pl, Item item) {
-        switch (item.template.id) {
+        int itemId = item.template.id;
+        switch (itemId) {
             case 379: // máy dò capsule
                 pl.itemTime.lastTimeUseMayDo = System.currentTimeMillis();
                 pl.itemTime.isUseMayDo = true;
@@ -1678,7 +1680,18 @@ public class UseItem {
                 pl.itemTime.lastTimeUseNCD = System.currentTimeMillis();
                 pl.itemTime.isUseNCD = true;
                 break;
-            case 579:
+            case 579: {
+                long remainingDKTime = pl.itemTime.getRemainingDKTime();
+                if (remainingDKTime > ItemTime.MAX_ACCUMULATED_BUFF_TIME - ItemTime.TIME_DK) {
+                    Service.gI().sendThongBao(pl, "Thời gian đuôi khỉ đã đạt tối đa 500 phút.");
+                    return;
+                }
+                pl.itemTime.lastTimeUseDK = remainingDKTime > 0
+                        ? pl.itemTime.lastTimeUseDK + ItemTime.TIME_DK
+                        : System.currentTimeMillis();
+                pl.itemTime.isUseDK = true;
+                break;
+            }
             case 1045: // Đuôi khỉ
                 pl.itemTime.lastTimeUseDK = System.currentTimeMillis();
                 pl.itemTime.isUseDK = true;
@@ -1710,24 +1723,27 @@ public class UseItem {
 //                pl.itemTime.lastTimeUseMayDo2 = System.currentTimeMillis();
 //                pl.itemTime.isUseMayDo2 = true;
                 break;
-            case 1628: //máy dò đồ
-                long currentTime = System.currentTimeMillis();
-
-                // +++
-                if (pl.itemTime.isUseBuaSanta) {
-                    pl.itemTime.lastTimeBuaSanta += 1_800_000; // 30p
-                } else {
-                    //null
-                    pl.itemTime.lastTimeBuaSanta = currentTime + 1; // 0
-                    pl.itemTime.isUseBuaSanta = true;
+            case 1628: {
+                long remainingBuaSantaTime = pl.itemTime.getRemainingBuaSantaTime();
+                if (remainingBuaSantaTime > ItemTime.MAX_ACCUMULATED_BUFF_TIME - ItemTime.TIME_BUA_SANTA) {
+                    Service.gI().sendThongBao(pl, "Thời gian bùa đệ tử đã đạt tối đa 500 phút.");
+                    return;
                 }
+                pl.itemTime.lastTimeBuaSanta = remainingBuaSantaTime > 0
+                        ? pl.itemTime.lastTimeBuaSanta + ItemTime.TIME_BUA_SANTA
+                        : System.currentTimeMillis();
+                pl.itemTime.isUseBuaSanta = true;
                 break;
+            }
 
         }
         Service.gI().point(pl);
         ItemTimeService.gI().sendAllItemTime(pl);
         InventoryService.gI().subQuantityItemsBag(pl, item, 1);
         InventoryService.gI().sendItemBags(pl);
+        if (itemId == ConstItem.DUOI_KHI || itemId == 1628) {
+            PlayerDAO.updatePlayer(pl);
+        }
     }
 
     private void controllerCallRongThan(Player pl, Item item) {
@@ -1841,11 +1857,20 @@ public class UseItem {
     }
 
     private void openCapsuleUI(Player pl) {
+        if (pl.zone != null && pl.zone.map.mapId == 126) {
+            Service.gI().sendThongBao(pl, "Không thể dùng capsule trong Thành phố Santa");
+            return;
+        }
         pl.idMark.setTypeChangeMap(ConstMap.CHANGE_CAPSULE);
         ChangeMapService.gI().openChangeMapTab(pl);
     }
 
     public void choseMapCapsule(Player pl, int index) {
+        if (pl.zone != null && pl.zone.map.mapId == 126) {
+            Service.gI().sendThongBao(pl, "Không thể dùng capsule trong Thành phố Santa");
+            Service.gI().hideWaitDialog(pl);
+            return;
+        }
 
         if (pl.idNRNM != -1) {
             Service.gI().sendThongBao(pl, "Không thể mang ngọc rồng này lên Phi thuyền");

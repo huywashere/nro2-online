@@ -1,6 +1,8 @@
 package nro.models.player;
 
 import java.time.LocalDateTime;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import nro.models.utils.Functions;
 import nro.models.npc.NonInteractiveNPC;
 import nro.models.radar.Card;
@@ -79,6 +81,8 @@ import nro.models.task.BadgesTaskService;
 public class Player implements Runnable {
 
     private static final int CHIBI_INTERVAL_MILLIS = 60 * 60 * 1000;
+    private static final ZoneId VIETNAM_TIME_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+    public static final long DAILY_PRISON_MOB_GOLD_LIMIT = 3_700_000_000L;
 
     public long lastTimeEatPea;
     private long lastPrivateTicketUpdate;
@@ -118,6 +122,8 @@ public class Player implements Runnable {
     public int point_vuahung;
     public int point_maydam;
     public long total_damage_maydam;
+    public long prisonMobGoldEarnedToday;
+    public String prisonMobGoldDate = "";
     public boolean powerReduced = false;
     public String originalName;
     public boolean beforeDispose;
@@ -366,6 +372,30 @@ public class Player implements Runnable {
     public long lastChallengeGauTuopCuopTime;
     public LocalDateTime lastCheckIn;
 
+    public synchronized long getPrisonMobGoldRemainingToday() {
+        refreshPrisonMobGoldDay();
+        return DAILY_PRISON_MOB_GOLD_LIMIT - this.prisonMobGoldEarnedToday;
+    }
+
+    public synchronized long recordPrisonMobGold(long amount) {
+        refreshPrisonMobGoldDay();
+        long acceptedAmount = Math.min(Math.max(0, amount),
+                DAILY_PRISON_MOB_GOLD_LIMIT - this.prisonMobGoldEarnedToday);
+        this.prisonMobGoldEarnedToday += acceptedAmount;
+        return acceptedAmount;
+    }
+
+    private void refreshPrisonMobGoldDay() {
+        String today = LocalDate.now(VIETNAM_TIME_ZONE).toString();
+        if (!today.equals(this.prisonMobGoldDate)) {
+            this.prisonMobGoldDate = today;
+            this.prisonMobGoldEarnedToday = 0;
+        } else {
+            this.prisonMobGoldEarnedToday = Math.max(0,
+                    Math.min(DAILY_PRISON_MOB_GOLD_LIMIT, this.prisonMobGoldEarnedToday));
+        }
+    }
+
     public Player() {
         LearnSkill = new LearnSkill();
         lastUseOptionTime = System.currentTimeMillis();
@@ -444,6 +474,12 @@ public class Player implements Runnable {
         if (!this.beforeDispose) {
             try {
                 if (this.isPl()) {
+                    if (this.zone != null && this.zone.map.mapId == 126
+                            && !nro.models.utils.TimeUtil.isHirudegarnMapOpen()) {
+                        ChangeMapService.gI().changeMapNonSpaceship(
+                                this, 21 + this.gender, 300 + Util.nextInt(-100, 100), 360);
+                        return;
+                    }
                     updatePrivateTicket();
                     ItemTimeService.gI().updateCoBonLaTime(this);
                 }

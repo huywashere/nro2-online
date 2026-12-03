@@ -27,6 +27,8 @@ import nro.models.utils.Util;
 
 public class BlackBallWarService {
 
+    public static final long MIN_POWER_TO_JOIN = 20_000_000L;
+
     private static BlackBallWarService instance;
 
     public List<BlackBallWar> blackBallWars;
@@ -44,6 +46,17 @@ public class BlackBallWarService {
 
     public void addMapBlackBallWar(int id, Zone zone) {
         this.blackBallWars.add(new BlackBallWar(zone));
+    }
+
+    public boolean canJoinBlackBallWar(Player player) {
+        if (player == null || player.getSession() == null) {
+            return false;
+        }
+        if (player.isAdmin()) {
+            return true;
+        }
+        return player.getSession().actived && player.nPoint != null
+                && player.nPoint.power > MIN_POWER_TO_JOIN;
     }
 
     public void dropBlackBall(Player player) {

@@ -326,6 +326,7 @@ public class PetService {
 
         pet.nPoint.setFullHpMp();
         player.pet = pet;
+        player.nPoint.syncPetLimitAndLevelWithMaster();
     }
 
     public static void Pet2(Player pl, int h, int b, int l) {

@@ -131,8 +131,8 @@ public class BaHatMit extends Npc {
                                 createOtherMenu(player, 3,
                                         "Ta có thể giúp gì cho ngươi ?",
                                         "Ép sao\ntrang bị"
-                                      //  ,
-                                      //  "Pha lê\nhóa\ntrang bị"
+                                        ,
+                                        "Pha lê\nhóa\ntrang bị"
                                     );
                                         //"Nâng cấp\nSao pha lê")
                                         //"Đánh bóng\nSao pha lê",

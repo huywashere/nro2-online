@@ -62,23 +62,9 @@ public class Bill extends Npc {
                 switch (player.idMark.getIndexMenu()) {
                     case ConstNpc.BASE_MENU -> {
                         switch (select) {
-                            case 0 -> {
-                                if (InventoryService.gI().canOpenBillShop(player)) {
-                                    createOtherMenu(player, 2,
-                                            "Đói bụng quá... ngươi mang cho ta 99 phần đồ ăn\n"
-                                            + "ta sẽ cho một món đồ Hủy Diệt.\n"
-                                            + "Nếu tâm trạng ta vui ngươi có thể nhận trang bị tăng đến 15%",
-                                            "OK", "Từ chối");
-                                    player.idMark.setIndexMenu(100);
-                                } else {
-                                    createOtherMenu(player, 2,
-                                            "Ngươi trang bị đủ bộ 5 món trang bị Thần\n"
-                                            + "và mang 99 phần đồ ăn tới đây...\n"
-                                            + "rồi ta nói chuyện tiếp.",
-                                            "OK");
-                                    player.idMark.setIndexMenu(101);
-                                }
-                            }
+                            case 0 ->
+                                createOtherMenu(player, ConstNpc.IGNORE_MENU,
+                                        "Chức năng đang cần cập nhật thêm", "Đóng");
                             case 1 ->
                                 NpcService.gI().createTutorial(player, tempId, this.avartar, ConstNpc.HUONG_DAN_BILL);
                             case 2 -> {
@@ -98,9 +84,8 @@ public class Bill extends Npc {
                         }
                     }
                     case 100 -> {
-                        if (select == 0 && InventoryService.gI().canOpenBillShop(player)) {
-                            ShopService.gI().opendShop(player, "BILL", true);
-                        }
+                        createOtherMenu(player, ConstNpc.IGNORE_MENU,
+                                "Chức năng đang cần cập nhật thêm", "Đóng");
                     }
                 }
             }

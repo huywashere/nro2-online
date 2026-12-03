@@ -23,6 +23,8 @@ public class TaskMain {
 
     public long lastTime;
 
+    public int countMotherKillsFor7Stars;
+
     public TaskMain() {
         this.subTasks = new ArrayList<>();
     }
@@ -32,6 +34,7 @@ public class TaskMain {
         this.index = taskMain.index;
         this.name = taskMain.name;
         this.detail = taskMain.detail;
+        this.countMotherKillsFor7Stars = taskMain.countMotherKillsFor7Stars;
         this.subTasks = new ArrayList<>();
         for (SubTaskMain stm : taskMain.subTasks) {
             this.subTasks.add(new SubTaskMain(stm));

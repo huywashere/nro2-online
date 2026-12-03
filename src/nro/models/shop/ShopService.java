@@ -474,7 +474,7 @@ public class ShopService {
             buyItemDaBan(player, player.inventory.itemsDaBan, type, tempId);
             return;
         } else if (tagName.equals("BILL")) {
-            buyItemHD(player, tempId);
+            Service.gI().sendThongBao(player, "Chức năng đang cần cập nhật thêm");
             return;
         }
 
@@ -1246,6 +1246,18 @@ public class ShopService {
             return;
         }
         Item item = ItemService.gI().createItemFromItemShop(is);
+        long powerRequire = item.template.strRequire;
+        for (ItemOption option : item.itemOptions) {
+            if (option.optionTemplate.id == 21) {
+                powerRequire = option.param * 1_000_000_000L;
+                break;
+            }
+        }
+        if (player.nPoint.power < powerRequire) {
+            Service.gI().sendThongBao(player, "Sức mạnh không đủ yêu cầu!");
+            return;
+        }
+
         Item doAn = null;
         if (item.template.level == 14) {
             doAn = player.inventory.itemsBag.stream().filter(it -> it != null && it.template != null && (it.template.id == 663 || it.template.id == 664 || it.template.id == 665 || it.template.id == 666 || it.template.id == 667) && it.quantity >= 99).findFirst().orElse(null);

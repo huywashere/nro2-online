@@ -34,6 +34,8 @@ public class ChangeMapService {
 
     private static final byte EFFECT_GO_TO_TUONG_LAI = 0;
     private static final byte EFFECT_GO_TO_BDKB = 1;
+    public static final int ZONE_CHANGE_COOLDOWN_MS = 10_000;
+    public static final int ZONE_CHANGE_COOLDOWN_SECONDS = ZONE_CHANGE_COOLDOWN_MS / 1000;
 
     public static final byte AUTO_SPACE_SHIP = -1;
     public static final byte NON_SPACE_SHIP = 0;
@@ -52,6 +54,13 @@ public class ChangeMapService {
             instance = new ChangeMapService();
         }
         return instance;
+    }
+
+    public void markZoneChangeCooldown(Player player, int remainingSeconds) {
+        int elapsedSeconds = ZONE_CHANGE_COOLDOWN_SECONDS - remainingSeconds;
+        elapsedSeconds = Math.max(0, Math.min(ZONE_CHANGE_COOLDOWN_SECONDS, elapsedSeconds));
+        player.idMark.setLastTimeChangeZone(
+                System.currentTimeMillis() - elapsedSeconds * 1000L);
     }
 
     /**
@@ -117,6 +126,10 @@ public class ChangeMapService {
             Service.gI().sendThongBaoOK(pl, "Không thể đổi khu vực trong map này");
             return;
         }
+        if (pl.zone.map.mapId == 126) {
+            Service.gI().sendThongBaoOK(pl, "Không thể đổi khu vực trong Thành phố Santa");
+            return;
+        }
         if (!pl.isAdmin()) {
             if (MapService.gI().isMapOffline(pl.zone.map.mapId)) {
                 Service.gI().sendThongBaoOK(pl, "Không thể đổi khu vực trong map này");
@@ -167,6 +180,10 @@ public class ChangeMapService {
             NpcService.gI().createTutorial(pl, -1, "Không thể đến khu vực này");
             return;
         }
+        if (pl.zone.map.mapId == 126) {
+            NpcService.gI().createTutorial(pl, -1, "Không thể đổi khu vực trong Thành phố Santa");
+            return;
+        }
         if (!pl.isAdmin() && !pl.isBoss) {
             if (MapService.gI().isMapOffline(pl.zone.map.mapId)) {
                 NpcService.gI().createTutorial(pl, -1, "Không thể đến khu vực này");
@@ -185,7 +202,7 @@ public class ChangeMapService {
                 return;
             }
         }
-        if (pl.isAdmin() || pl.isBoss || Util.canDoWithTime(pl.idMark.getLastTimeChangeZone(), 5000)) {
+        if (pl.isAdmin() || pl.isBoss || Util.canDoWithTime(pl.idMark.getLastTimeChangeZone(), ZONE_CHANGE_COOLDOWN_MS)) {
             pl.idMark.setLastTimeChangeZone(System.currentTimeMillis());
             Map map = pl.zone.map;
             if (zoneId >= 0 && zoneId <= map.zones.size() - 1) {
@@ -202,7 +219,7 @@ public class ChangeMapService {
             }
         } else {
             NpcService.gI().createTutorial(pl, -1, "Chưa thể chuyển khu vực lúc này vui lòng chờ "
-                    + TimeUtil.getTimeLeft(pl.idMark.getLastTimeChangeZone(), 10) + " nữa");
+                    + TimeUtil.getTimeLeft(pl.idMark.getLastTimeChangeZone(), ZONE_CHANGE_COOLDOWN_SECONDS) + " nữa");
         }
     }
 
@@ -341,6 +358,15 @@ public class ChangeMapService {
             if (mapId != -1) {
                 zoneJoin = MapService.gI().getMapCanJoin(pl, mapId, zoneId);
             }
+        }
+        if (!pl.isAdmin() && pl.zone != null && pl.zone.map.mapId == 126
+                && zoneJoin != null
+                && zoneJoin.map.mapId != 126
+                && ((typeSpace == AUTO_SPACE_SHIP || typeSpace == TELEPORT_YARDRAT)
+                    || (zoneJoin.map.mapId != 19
+                        && !(zoneJoin.map.mapId >= 21 && zoneJoin.map.mapId <= 23)))) {
+            Service.gI().sendThongBao(pl, "Không thể rời Thành phố Santa bằng capsule hoặc dịch chuyển");
+            return;
         }
         if (typeSpace == TELEPORT_YARDRAT) {
             zoneJoin = checkMapCanJoinByYardart(pl, zoneJoin);
@@ -883,10 +909,18 @@ public class ChangeMapService {
             return zoneJoin;
         }
 
+        if (MapService.gI().isMapBlackBallWar(zoneJoin.map.mapId)
+                && !BlackBallWarService.gI().canJoinBlackBallWar(player)) {
+            return null;
+        }
+
         if (zoneJoin != null) {
             switch (zoneJoin.map.mapId) {
                 case 126:
-                    if (player.nPoint.power <= 2_000_000_000L || !TimeUtil.isHirudegarnMapOpen()) {
+                    if (player.nPoint.power < 2_000_000_000L
+                            || player.getSession() == null
+                            || !player.getSession().actived
+                            || !TimeUtil.isHirudegarnMapOpen()) {
                         return null;
                     }
                     break;
@@ -1108,7 +1142,9 @@ public class ChangeMapService {
     }
 
     public void changeMapNonSpaceship(Player player, int mapid, int x, int y) {
-        Zone zone = getMapCanJoin(player, mapid);
+        Zone zone = mapid == 126
+                ? MapService.gI().getZone(mapid)
+                : getMapCanJoin(player, mapid);
         ChangeMapService.gI().changeMap(player, zone, -1, -1, x, y, NON_SPACE_SHIP);
     }
 

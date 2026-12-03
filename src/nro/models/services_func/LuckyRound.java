@@ -19,6 +19,8 @@ import nro.models.services.ItemService;
 
 public class LuckyRound {
 
+    private static final boolean ENABLED = false;
+    private static final String UNAVAILABLE_MESSAGE = "Đang cập nhật";
     private static final byte MAX_ITEM_IN_BOX = 100;
 
     public static final byte USING_GEM = 7;
@@ -40,6 +42,10 @@ public class LuckyRound {
     }
 
     public void openCrackBallUI(Player pl, byte type) {
+        if (!ENABLED) {
+            notifyUnavailable(pl);
+            return;
+        }
         pl.idMark.setTypeLuckyRound(type);
         Message msg = null;
         try {
@@ -62,6 +68,10 @@ public class LuckyRound {
     }
 
     public void openCrackBallVipUI(Player pl, byte type) {
+        if (!ENABLED) {
+            notifyUnavailable(pl);
+            return;
+        }
         pl.idMark.setTypeLuckyRound(type);
         Message msg = null;
         try {
@@ -84,6 +94,10 @@ public class LuckyRound {
     }
 
     public void readOpenBall(Player player, Message msg) {
+        if (!ENABLED) {
+            notifyUnavailable(player);
+            return;
+        }
         try {
             msg.reader().readByte();
             byte count = msg.reader().readByte();
@@ -108,6 +122,10 @@ public class LuckyRound {
                     break;
             }
         }
+    }
+
+    public void notifyUnavailable(Player player) {
+        Service.gI().sendThongBao(player, UNAVAILABLE_MESSAGE);
     }
 
     private void openBallByGem(Player player, byte count) {

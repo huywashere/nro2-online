@@ -314,6 +314,7 @@ public class MrBlue {
             dataArray = (JSONArray) JSONValue.parse(rs.getString("data_point"));
             player.nPoint.limitPower = Byte.parseByte(String.valueOf(dataArray.get(0)));
             player.nPoint.power = Long.parseLong(String.valueOf(dataArray.get(1)));
+            player.nPoint.normalizePowerLimit();
             player.nPoint.tiemNang = Long.parseLong(String.valueOf(dataArray.get(2)));
             player.nPoint.stamina = Short.parseShort(String.valueOf(dataArray.get(3)));
             player.nPoint.maxStamina = Short.parseShort(String.valueOf(dataArray.get(4)));
@@ -612,54 +613,73 @@ public class MrBlue {
             if (dataArray.size() > 13) {
                 timeKhoBauX2 = Integer.parseInt(String.valueOf(dataArray.get(13)));
             }
-            if (dataArray.size() > 14) {
-                timeMeal = Integer.parseInt(String.valueOf(dataArray.get(14)));
-            }
-            if (dataArray.size() > 15) {
-                iconMeal = Integer.parseInt(String.valueOf(dataArray.get(15)));
-            }
-            if (dataArray.size() > 16) {
-                timeUseTDLT = Integer.parseInt(String.valueOf(dataArray.get(16)));
-            }
-            if (dataArray.size() > 17) {
-                timeUseCMS = Integer.parseInt(String.valueOf(dataArray.get(17)));
-            }
-            if (dataArray.size() > 18) {
-                timeUseGTPT = Integer.parseInt(String.valueOf(dataArray.get(18)));
-            }
-            if (dataArray.size() > 19) {
-                timeUseDK = Integer.parseInt(String.valueOf(dataArray.get(19)));
-            }
-            if (dataArray.size() > 20) {
-                timeUseRX = Integer.parseInt(String.valueOf(dataArray.get(20)));
-            }
-            if (dataArray.size() > 21) {
-                timeMeal2 = Integer.parseInt(String.valueOf(dataArray.get(21)));
-            }
-            if (dataArray.size() > 22) {
-                iconMeal2 = Integer.parseInt(String.valueOf(dataArray.get(22)));
-            }
-            if (dataArray.size() > 23) {
-            }
-            if (dataArray.size() > 24) {
-                timeUseNCD = Integer.parseInt(String.valueOf(dataArray.get(24)));
-            }
-            if (dataArray.size() > 25) {
-                timeBuaSanta = Integer.parseInt(String.valueOf(dataArray.get(25)));
-            }
-            if (dataArray.size() > 26) {
-                timeKilis = (int) Long.parseLong(String.valueOf(dataArray.get(26)));
-            }
-            if (dataArray.size() > 27) {
-                timeNuocMia1 = (int) Long.parseLong(String.valueOf(dataArray.get(27)));
-            }
-            if (dataArray.size() > 28) {
-                timeNuocMia2 = (int) Long.parseLong(String.valueOf(dataArray.get(28)));
-            }
-            if (dataArray.size() > 29) {
-                timeNuocMia3 = (int) Long.parseLong(String.valueOf(dataArray.get(28)));
-            }
-            if (dataArray.size() > 30) {
+            if (dataArray.size() >= 34) {
+                // Match the current PlayerDAO item-time serialization order.
+                timeBuaSanta = Integer.parseInt(String.valueOf(dataArray.get(14)));
+                timeMeal = Integer.parseInt(String.valueOf(dataArray.get(15)));
+                iconMeal = Integer.parseInt(String.valueOf(dataArray.get(16)));
+                timeUseTDLT = Integer.parseInt(String.valueOf(dataArray.get(17)));
+                timeUseCMS = Integer.parseInt(String.valueOf(dataArray.get(18)));
+                timeUseGTPT = Integer.parseInt(String.valueOf(dataArray.get(19)));
+                timeUseDK = Integer.parseInt(String.valueOf(dataArray.get(20)));
+                timeUseRX = Integer.parseInt(String.valueOf(dataArray.get(21)));
+                timeMeal2 = Integer.parseInt(String.valueOf(dataArray.get(22)));
+                iconMeal2 = Integer.parseInt(String.valueOf(dataArray.get(23)));
+                timeUseNCD = Integer.parseInt(String.valueOf(dataArray.get(25)));
+                timeNuocMia1 = Long.parseLong(String.valueOf(dataArray.get(26)));
+                timeNuocMia2 = Long.parseLong(String.valueOf(dataArray.get(27)));
+                timeNuocMia3 = Long.parseLong(String.valueOf(dataArray.get(28)));
+                timeKilis = Long.parseLong(String.valueOf(dataArray.get(29)));
+                if (dataArray.size() > 35) {
+                    timeUseDK = Integer.parseInt(String.valueOf(dataArray.get(34)));
+                    timeBuaSanta = Integer.parseInt(String.valueOf(dataArray.get(35)));
+                }
+            } else {
+                if (dataArray.size() > 14) {
+                    timeMeal = Integer.parseInt(String.valueOf(dataArray.get(14)));
+                }
+                if (dataArray.size() > 15) {
+                    iconMeal = Integer.parseInt(String.valueOf(dataArray.get(15)));
+                }
+                if (dataArray.size() > 16) {
+                    timeUseTDLT = Integer.parseInt(String.valueOf(dataArray.get(16)));
+                }
+                if (dataArray.size() > 17) {
+                    timeUseCMS = Integer.parseInt(String.valueOf(dataArray.get(17)));
+                }
+                if (dataArray.size() > 18) {
+                    timeUseGTPT = Integer.parseInt(String.valueOf(dataArray.get(18)));
+                }
+                if (dataArray.size() > 19) {
+                    timeUseDK = Integer.parseInt(String.valueOf(dataArray.get(19)));
+                }
+                if (dataArray.size() > 20) {
+                    timeUseRX = Integer.parseInt(String.valueOf(dataArray.get(20)));
+                }
+                if (dataArray.size() > 21) {
+                    timeMeal2 = Integer.parseInt(String.valueOf(dataArray.get(21)));
+                }
+                if (dataArray.size() > 22) {
+                    iconMeal2 = Integer.parseInt(String.valueOf(dataArray.get(22)));
+                }
+                if (dataArray.size() > 24) {
+                    timeUseNCD = Integer.parseInt(String.valueOf(dataArray.get(24)));
+                }
+                if (dataArray.size() > 25) {
+                    timeBuaSanta = Integer.parseInt(String.valueOf(dataArray.get(25)));
+                }
+                if (dataArray.size() > 26) {
+                    timeKilis = Long.parseLong(String.valueOf(dataArray.get(26)));
+                }
+                if (dataArray.size() > 27) {
+                    timeNuocMia1 = Long.parseLong(String.valueOf(dataArray.get(27)));
+                }
+                if (dataArray.size() > 28) {
+                    timeNuocMia2 = Long.parseLong(String.valueOf(dataArray.get(28)));
+                }
+                if (dataArray.size() > 29) {
+                    timeNuocMia3 = Long.parseLong(String.valueOf(dataArray.get(29)));
+                }
             }
             if (dataArray.size() > 32) {
                 timeCoBonLaHudRemaining = Long.parseLong(String.valueOf(dataArray.get(32)));
@@ -668,6 +688,8 @@ public class MrBlue {
                 timePrivateTicketHudRemaining = Long.parseLong(String.valueOf(dataArray.get(33)));
             }
 
+            timeUseDK = (int) Math.min(ItemTime.MAX_ACCUMULATED_BUFF_TIME, Math.max(0L, timeUseDK));
+            timeBuaSanta = (int) Math.min(ItemTime.MAX_ACCUMULATED_BUFF_TIME, Math.max(0L, timeBuaSanta));
             player.itemTime.lastTimeBoHuyet = System.currentTimeMillis() - (ItemTime.TIME_ITEM - timeBoHuyet);
             player.itemTime.lastTimeBoKhi = System.currentTimeMillis() - (ItemTime.TIME_ITEM - timeBoKhi);
             player.itemTime.lastTimeGiapXen = System.currentTimeMillis() - (ItemTime.TIME_ITEM - timeGiapXen);
@@ -737,6 +759,9 @@ public class MrBlue {
                 taskMain.lastTime = Long.parseLong(String.valueOf(dataArray.get(3)));
             } else {
                 taskMain.lastTime = System.currentTimeMillis();
+            }
+            if (dataArray.size() > 4) {
+                taskMain.countMotherKillsFor7Stars = Integer.parseInt(String.valueOf(dataArray.get(4)));
             }
             player.playerTask.taskMain = taskMain;
             dataArray.clear();
@@ -856,6 +881,7 @@ public class MrBlue {
                 dataArray = (JSONArray) JSONValue.parse(String.valueOf(petData.get(1)));
                 pet.nPoint.limitPower = Byte.parseByte(String.valueOf(dataArray.get(0)));
                 pet.nPoint.power = Long.parseLong(String.valueOf(dataArray.get(1)));
+                pet.nPoint.normalizePowerLimit();
                 pet.nPoint.tiemNang = Long.parseLong(String.valueOf(dataArray.get(2)));
                 pet.nPoint.stamina = Short.parseShort(String.valueOf(dataArray.get(3)));
                 pet.nPoint.maxStamina = Short.parseShort(String.valueOf(dataArray.get(4)));
@@ -866,6 +892,7 @@ public class MrBlue {
                 pet.nPoint.critg = Integer.parseInt(String.valueOf(dataArray.get(9)));
                 int hp = Integer.parseInt(String.valueOf(dataArray.get(10)));
                 int mp = Integer.parseInt(String.valueOf(dataArray.get(11)));
+                player.nPoint.syncPetLimitAndLevelWithMaster();
 
                 //data body
                 dataArray = (JSONArray) JSONValue.parse(String.valueOf(petData.get(2)));
@@ -1215,6 +1242,13 @@ public class MrBlue {
                     player.checkTopReward1 = Boolean.parseBoolean(String.valueOf(dataArray.get(7)));
                     player.checkTopReward2 = Boolean.parseBoolean(String.valueOf(dataArray.get(8)));
                     player.checkTopReward3 = Boolean.parseBoolean(String.valueOf(dataArray.get(9)));
+                    if (dataArray.size() > 10) {
+                        player.prisonMobGoldEarnedToday = Long.parseLong(String.valueOf(dataArray.get(10)));
+                    }
+                    if (dataArray.size() > 11) {
+                        player.prisonMobGoldDate = String.valueOf(dataArray.get(11));
+                    }
+                    player.getPrisonMobGoldRemainingToday();
                 } else {
                 }
             } catch (Exception e) {
